@@ -1,0 +1,346 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>两个琴师</title>
+<style>
+:root {
+  --paper:   #f7f3ea;
+  --ink:     #1a1410;
+  --ink-mid: #4a3f35;
+  --ink-dim: #8a7e72;
+  --red:     #b53434;
+  --red-dim: #c97a6a;
+  --rule:    #c8c0b4;
+  --sans:    'KaiTi','STKaiti','楷体','BiauKai',serif;
+  --serif:   'FangSong','STFangsong','仿宋','Songti SC','Noto Serif SC',serif;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html{font-size:17px}
+body{
+  font-family:var(--serif);color:var(--ink-mid);background:var(--paper);
+  width:100vw;height:100dvh;overflow:hidden;
+  -webkit-font-smoothing:antialiased;
+}
+/* paper grain */
+body::before{
+  content:'';position:fixed;inset:0;z-index:9999;pointer-events:none;
+  background:
+    repeating-linear-gradient(0deg,transparent,transparent 2px,rgba(180,160,140,.012) 2px,rgba(180,160,140,.012) 4px),
+    repeating-linear-gradient(90deg,transparent,transparent 3px,rgba(180,160,140,.008) 3px,rgba(180,160,140,.008) 6px);
+}
+button{cursor:pointer;font:inherit;border:none;background:none;color:inherit;-webkit-tap-highlight-color:transparent}
+
+/* ══════════════ SLIDES ══════════════ */
+#preso{width:100%;height:100%;position:relative}
+.scene{
+  position:absolute;inset:0;opacity:0;pointer-events:none;
+  padding:3.5rem 5rem 5rem;overflow-y:auto;
+  transition:opacity 1s ease;
+  display:flex;flex-direction:column;
+  scrollbar-width:thin;scrollbar-color:var(--rule) transparent;
+}
+.scene::-webkit-scrollbar{width:4px}
+.scene::-webkit-scrollbar-thumb{background:var(--rule);border-radius:2px}
+.scene.on{opacity:1;pointer-events:auto;z-index:1}
+
+/* ── scene types ── */
+.scene.story{justify-content:center;align-items:center;text-align:center}
+.scene.concept{justify-content:center;align-items:flex-start;text-align:left;padding-top:clamp(2rem,8vh,4rem)}
+
+.story-num{
+  font-family:var(--sans);font-size:.75rem;color:var(--red-dim);
+  letter-spacing:.18em;margin-bottom:1.5rem;
+}
+.story-title{
+  font-family:var(--sans);font-size:2.6rem;color:var(--ink);font-weight:700;
+  line-height:1.4;letter-spacing:.06em;margin-bottom:2rem;
+}
+.story-text{
+  font-size:1.2rem;color:var(--ink-mid);line-height:2.1;
+  max-width:70%;text-align:justify;text-indent:2.5em;
+  letter-spacing:.02em;
+}
+.story-text strong{color:var(--ink);font-weight:600}
+.story-text em{color:var(--ink)}
+
+/* ── the painting scene ── */
+.painting-frame{
+  width:480px;max-width:70vw;aspect-ratio:4/3;
+  position:relative;margin:1.5rem auto;
+  background:linear-gradient(180deg,#e8e0d4 0%,#f0e8dc 30%,#f5efe5 60%,#e8e0d4 100%);
+  border:1px solid var(--rule);
+  overflow:hidden;
+}
+.painting-boat{
+  position:absolute;bottom:18%;left:35%;
+  width:28%;height:10%;
+  border-bottom:2px solid var(--ink-mid);
+  border-radius:0 0 6px 6px;
+}
+.painting-figure{
+  position:absolute;bottom:22%;left:42%;
+  width:2px;height:14%;background:var(--ink-mid);
+}
+.painting-pole{
+  position:absolute;bottom:20%;left:43%;
+  width:1px;height:28%;background:var(--ink-dim);
+  transform:rotate(-8deg);
+}
+.painting-seal{
+  position:absolute;bottom:12%;right:12%;
+  font-family:var(--sans);font-size:.9rem;color:var(--red);opacity:.7;
+  letter-spacing:.1em;
+}
+.painting-caption{
+  text-align:center;font-size:.8rem;color:var(--ink-dim);
+  margin-top:.5rem;letter-spacing:.06em;
+}
+
+/* ── the "待" reveal ── */
+.reveal-area{display:flex;flex-direction:column;align-items:center;gap:1rem;margin:2rem 0}
+.reveal-char{
+  font-family:var(--sans);font-size:8rem;color:var(--red);
+  line-height:1;animation:revealFade 1.6s ease both;
+  transition:transform .6s ease;
+}
+.reveal-char:hover{transform:scale(1.03)}
+@keyframes revealFade{from{opacity:0;transform:scale(.9)}to{opacity:1;transform:scale(1)}}
+.reveal-words{
+  font-family:var(--sans);font-size:1.8rem;color:var(--ink);
+  letter-spacing:.12em;margin-top:.5rem;
+}
+
+/* ── concept reveal page ── */
+.concept-title{
+  font-family:var(--sans);font-size:2rem;color:var(--ink);font-weight:700;
+  margin-bottom:1.5rem;letter-spacing:.06em;
+}
+.concept-body{
+  font-size:1.05rem;color:var(--ink-mid);line-height:2;max-width:90%;
+}
+.concept-body strong{color:var(--ink);font-weight:600}
+.concept-body em{color:var(--ink);font-style:italic}
+.concept-body .tag{
+  display:inline-block;padding:.15rem .6rem;margin:0 .1rem;
+  font-family:var(--sans);font-size:.9rem;color:var(--red);
+  border:1px solid var(--red-dim);border-radius:3px;
+}
+
+.divider{
+  width:5rem;height:1px;background:var(--rule);margin:1.2rem 0;border:none;
+}
+.divider.centered{margin:1.5rem auto}
+
+/* ══════════════ NAV ══════════════ */
+#dots{
+  position:fixed;bottom:1rem;left:50%;transform:translateX(-50%);
+  display:flex;gap:.4rem;z-index:50;
+}
+#dots button{
+  width:6px;height:6px;border-radius:50%;background:var(--rule);
+  transition:all .3s;padding:0;
+}
+#dots button.on{background:var(--red);width:20px;border-radius:3px}
+#counter{
+  position:fixed;bottom:1rem;right:1.5rem;
+  font-size:.7rem;color:var(--ink-dim);letter-spacing:.06em;z-index:50;
+}
+.nav-zone{
+  position:fixed;top:0;bottom:0;width:16%;z-index:40;cursor:pointer;
+}
+.nav-zone.l{left:0}.nav-zone.r{right:0}
+.nav-arrow{
+  position:fixed;top:50%;transform:translateY(-50%);z-index:45;
+  width:40px;height:40px;display:flex;align-items:center;justify-content:center;
+  font-size:1.2rem;color:var(--ink-dim);opacity:.3;
+  transition:opacity .3s;border-radius:50%;
+}
+.nav-arrow:hover{opacity:.7;color:var(--ink)}
+.nav-arrow.pl{left:.8rem}.nav-arrow.pr{right:.8rem}
+
+/* ══════════════ RESPONSIVE ══════════════ */
+@media(max-width:900px){
+  .scene{padding:2rem 1.5rem 4.5rem}
+  .story-title{font-size:1.8rem}
+  .story-text{font-size:1rem;max-width:90%;text-indent:1.8em}
+  .reveal-char{font-size:5rem}
+  .reveal-words{font-size:1.3rem}
+  .concept-title{font-size:1.5rem}
+  .concept-body{font-size:.9rem;max-width:95%}
+  .painting-frame{max-width:85vw}
+}
+@media(max-width:500px){
+  .scene{padding:1.2rem 1rem 4rem}
+  .story-title{font-size:1.4rem}
+  .story-text{font-size:.85rem;max-width:95%;text-indent:1.5em;line-height:1.9}
+  .reveal-char{font-size:4rem}
+  .reveal-words{font-size:1.1rem}
+  .nav-arrow{width:32px;height:32px;font-size:1rem}
+}
+</style>
+</head>
+<body>
+
+<div id="preso">
+
+<!-- ═══════════════ 0 · 故事开始 ═══════════════ -->
+<div class="scene story on" data-n="0">
+  <div class="story-title">两个琴师</div>
+  <div class="divider centered"></div>
+  <div class="story-text" style="text-align:center;text-indent:0;max-width:60%;">
+    古时候，有一位老琴师和他年轻的弟子住在山脚下。
+  </div>
+</div>
+
+<!-- ═══════════════ 1 · 弹琴 ═══════════════ -->
+<div class="scene story" data-n="1">
+  <div class="story-text">
+    年轻人学琴六年，技艺已经相当纯熟。他把先生教过的每一首曲子从头弹到尾，一个音不错。秋天的一个傍晚，他在院子里给先生弹《平沙落雁》，指法干净利落，音准分毫不差。弹完之后，他等着先生夸奖。
+  </div>
+  <div class="story-text" style="margin-top:1.5rem">
+    老琴师沉默了很久，说："<strong>你弹的一点没错。</strong>"
+  </div>
+  <div class="story-text" style="margin-top:1rem">
+    年轻人听出这话里的迟疑。他追问了好几次，老琴师终于从屋里拿出一幅画。
+  </div>
+</div>
+
+<!-- ═══════════════ 2 · 那幅画 ═══════════════ -->
+<div class="scene story" data-n="2">
+  <div class="story-text" style="text-align:center;text-indent:0;max-width:65%;margin-bottom:1rem;">
+    画上画的是一条江，江上一只小船，船头站着一个撑篙的人。除此之外，整个画面全是大片的空白。没有山，没有树，没有云，连水纹都没画。
+  </div>
+  <div class="painting-frame">
+    <div class="painting-boat"></div>
+    <div class="painting-figure"></div>
+    <div class="painting-pole"></div>
+  </div>
+  <div class="painting-caption">本地画师赠 · 江行图</div>
+  <div class="story-text" style="text-align:center;text-indent:0;max-width:60%;margin-top:1.2rem;">
+    "你觉得这幅画，哪一部分最要紧？"老琴师问。<br>
+    "当然是船和人了。别的都是空的。"年轻人说。
+  </div>
+</div>
+
+<!-- ═══════════════ 3 · 七天 ═══════════════ -->
+<div class="scene story" data-n="3">
+  <div class="story-text">
+    老琴师没接话。他把画挂起来，第二天让年轻人对着画弹同一首曲子。第三天也是。第四天也是。
+  </div>
+  <div class="story-text" style="margin-top:1.5rem">
+    到了第七天傍晚，年轻人弹完之后，自己停下了。他没有像往常那样立刻转向先生，而是盯着琴弦看了很久。
+  </div>
+  <div class="story-text" style="margin-top:1rem">
+    "<strong>不对。</strong>"他自己说，"那幅画最重要的不是船。是那片空白。"
+  </div>
+</div>
+
+<!-- ═══════════════ 4 · 发现 ═══════════════ -->
+<div class="scene story" data-n="4">
+  <div class="story-text">
+    "船有多大——就这么一点。但那些没画的地方，才是江面，才是天空，才是这艘船真正在的地方。没有那片空白，船就不是在江上，只是画在纸上。"
+  </div>
+  <div class="story-text" style="margin-top:1.5rem">
+    老琴师把画翻过来。年轻人这才发现，画的背面只写了一个字——
+  </div>
+  <div class="reveal-area">
+    <div class="reveal-char">待</div>
+    <div class="reveal-words">空不是没有东西，空是在等。</div>
+  </div>
+</div>
+
+<!-- ═══════════════ 5 · 重弹 ═══════════════ -->
+<div class="scene story" data-n="5">
+  <div class="story-text">
+    "等雁落进来，等风吹进去，等听到的人把自己放进去。你弹的那些音，每一句结束之后，你有没有等过？"
+  </div>
+  <div class="story-text" style="margin-top:1.5rem">
+    年轻人在沉默里坐了很久。然后他把手放回琴弦上，重新弹了一遍《平沙落雁》。这次弹得很慢。每一个音结束之后，他没有急着弹下一个。他让余音在空气里自己走完。
+  </div>
+  <div class="story-text" style="margin-top:1.2rem">
+    弹完之后他没有说话。老琴师也没有。但是院子里好像确实有什么不一样了——<em>好像那些没弹出来的声音，也在那里，安安静静地，被听见了。</em>
+  </div>
+</div>
+
+<!-- ═══════════════ 6 · 概念揭示 ═══════════════ -->
+<div class="scene concept" data-n="6">
+  <div class="concept-title">"虚静"——留白不是没有，而是有待</div>
+  <div class="divider"></div>
+  <div class="concept-body">
+    <p>这个故事要讲的，是中国古典美学中一个核心概念——<strong>"虚静"</strong>。</p>
+    <p style="margin-top:.7rem">"虚"不是空洞，而是一种<strong>有待于被填充的敞开状态</strong>。老子说"致虚极，守静笃"，庄子说"唯道集虚"——最高的境界不在"实"的层面（技法、音符、对错），而在"虚"的层面：那个让你可以在其中呼吸、感受、投射自身经验的空间。老琴师翻过画来的那个<span class="tag">待</span>字，就是"虚静"最直白的翻译。</p>
+    <p style="margin-top:.7rem">把这个道理放到音乐里——</p>
+    <p style="margin-top:.5rem">古琴一个音拨出后迅速衰减，剩下的余韵不是声音的"残渣"，而是声音为你打开的等待空间。《二泉映月》那一句上行旋律在高音处戛然而止，后面的沉默不是在等下一个音符，而是在等你的情感走进去。《梅花三弄》每段泛音结尾的长时值泛音和短暂静默，不是在"休息"，而是在邀请你心中复述刚才的旋律，为下一次变奏积蓄期待。</p>
+    <p style="margin-top:.7rem"><strong>国乐教会我们的一件事是：不说出来的，比说出来的更多。</strong>因为"不说"不是无能，而是有意留出一片空地——等风吹过来，等雁落下来，等听见的人把自己放进去。这就是"虚静"：留白不是没有声音，而是让意义在声音之外继续发生。</p>
+  </div>
+</div>
+
+<!-- ═══════════════ 7 · BRIDGE ═══════════════ -->
+<div class="scene story" data-n="7">
+  <div class="story-title" style="font-size:1.8rem;">"虚静"在绘画里是一片空白<br>在古琴里是一个余音<br>在二胡里是一声叹息之后的沉默</div>
+  <div class="divider centered" style="margin:2rem auto"></div>
+  <div class="story-text" style="text-align:center;text-indent:0;max-width:70%;font-size:1rem;">
+    接下来三首乐曲，我们就来看"等"这件事<br>在音乐里是怎么做到的。
+  </div>
+</div>
+
+</div><!-- /preso -->
+
+<!-- ═══════════════ NAV ═══════════════ -->
+<div id="dots"></div>
+<div id="counter"></div>
+<div class="nav-zone l" id="zone-l"></div>
+<div class="nav-zone r" id="zone-r"></div>
+<button class="nav-arrow pl" id="arr-l" aria-label="上一步">◀</button>
+<button class="nav-arrow pr" id="arr-r" aria-label="下一步">▶</button>
+
+<script>
+(function(){
+'use strict';
+var $=function(id){return document.getElementById(id);};
+var scenes=document.querySelectorAll('.scene');
+var TOTAL=scenes.length;
+var cur=0;
+var dotsCtn=$('dots');
+var counter=$('counter');
+
+for(var i=0;i<TOTAL;i++){
+  var d=document.createElement('button');
+  d.setAttribute('aria-label','第'+(i+1)+'步');
+  d.addEventListener('click',(function(n){return function(e){e.stopPropagation();go(n);};})(i));
+  dotsCtn.appendChild(d);
+}
+var allDots=dotsCtn.querySelectorAll('button');
+
+function updNav(){
+  allDots.forEach(function(d,i){d.classList.toggle('on',i===cur);});
+  counter.textContent=(cur+1)+'/'+TOTAL;
+}
+
+function go(n){
+  if(n<0||n>=TOTAL||n===cur)return;
+  scenes[cur].classList.remove('on');
+  cur=n;
+  scenes[cur].classList.add('on');
+  scenes[cur].scrollTop=0;
+  updNav();
+}
+
+$('zone-l').addEventListener('click',function(e){e.stopPropagation();go(cur-1);});
+$('zone-r').addEventListener('click',function(e){e.stopPropagation();go(cur+1);});
+$('arr-l').addEventListener('click',function(e){e.stopPropagation();go(cur-1);});
+$('arr-r').addEventListener('click',function(e){e.stopPropagation();go(cur+1);});
+
+document.addEventListener('keydown',function(e){
+  if(e.key==='ArrowRight'||e.key==='ArrowDown'||e.key==='PageDown'){e.preventDefault();go(cur+1);}
+  else if(e.key==='ArrowLeft'||e.key==='ArrowUp'||e.key==='PageUp'){e.preventDefault();go(cur-1);}
+});
+
+updNav();
+window.__fable=function(){return{step:cur};};
+})();
+</script>
+</body>
+</html>
